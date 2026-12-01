@@ -21,7 +21,7 @@ function buildInfra(config: Config): Infra {
 export function buildDeps(config: Config): AppDeps {
   const infra = buildInfra(config);
   const ordersModule = createOrdersModule({ infra });
-  const healthCheckModule = createHealthCheckModule({ rediness: infra.readiness });
+  const healthCheckModule = createHealthCheckModule({ readiness: infra.readiness });
   const modules: ServiceModule[] = [healthCheckModule, ordersModule];
 
   return {

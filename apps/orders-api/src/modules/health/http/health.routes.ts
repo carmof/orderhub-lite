@@ -3,7 +3,7 @@ import { problem } from '#src/shared/http/problem.js';
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 
 export type healthCheckDeps = {
-  rediness: () => Promise<void>;
+  readiness: () => Promise<void>;
 };
 
 export const healthRoutesPlugin: FastifyPluginCallbackZod<healthCheckDeps> = function (
@@ -20,7 +20,7 @@ export const healthRoutesPlugin: FastifyPluginCallbackZod<healthCheckDeps> = fun
     { schema: { response: { '2xx': HealthCheckResponseSchema, 503: problemResponseDtoSchema } } },
     async function (_req, reply) {
       try {
-        await opts.rediness();
+        await opts.readiness();
         return { status: 'ok' };
       } catch {
         return problem(reply, 503, 'Service Unavailable');
