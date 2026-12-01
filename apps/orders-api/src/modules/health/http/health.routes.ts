@@ -21,10 +21,10 @@ export const healthRoutesPlugin: FastifyPluginCallbackZod<healthCheckDeps> = fun
     async function (_req, reply) {
       try {
         await opts.readiness();
-        return { status: 'ok' };
       } catch {
         return problem(reply, 503, 'Service Unavailable');
       }
+      return reply.code(200).send({ status: 'ok' });
     },
   );
 
