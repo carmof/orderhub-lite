@@ -1,13 +1,12 @@
-import { createHash } from 'crypto';
 import {
   CreateOrderInputSchema,
   OrderDtoSchema,
   problemResponseDtoSchema,
   type OrderDto,
 } from '@orderhub/contracts';
+import { generateFingerprint } from '#src/shared/http/fingerprint.js';
 import { problem } from '#src/shared/http/problem.js';
 import { idempotencyReplayReply } from '#src/shared/http/replay.js';
-import { type FastifyRequest } from 'fastify';
 import type { FastifyPluginCallbackZod, ZodTypeProvider } from 'fastify-type-provider-zod';
 import z from 'zod';
 import type { ReceiveChannelOrder } from '../application/receive-channel-order.js';
@@ -16,10 +15,6 @@ const HEADERS_SCHEMA = z.object({
   'x-tenant-id': z.uuid(),
   'idempotency-key': z.string().min(8).max(255),
 });
-
-const generateFingerprint = (request: FastifyRequest) => {
-  return createHash('sha256').update(JSON.stringify(request.body)).digest('hex');
-};
 
 export const OrdersWebhookRoutes: FastifyPluginCallbackZod<{
   receiveChannelOrder: ReceiveChannelOrder;
