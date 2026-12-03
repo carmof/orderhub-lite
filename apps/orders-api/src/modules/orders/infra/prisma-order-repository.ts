@@ -1,5 +1,5 @@
 import { type OrderDto, type OrderStatus } from '@orderhub/contracts';
-import { type Prisma } from '#src/generated/prisma/client.js';
+import { type Prisma, type PrismaClient } from '#src/generated/prisma/client.js';
 import type { OrderRepository } from '../application/ports.js';
 import { type Order } from '../domain/order.js';
 
@@ -17,34 +17,41 @@ const mapDbOrderToDto = (dbOrder: DbOrderWithItems): OrderDto => ({
   version: dbOrder.version,
 });
 
+const isPrismaClient = (db: Prisma.TransactionClient): db is PrismaClient =>
+  '$transaction' in db && typeof db.$transaction === 'function';
+
 export class PrismaOrderRepository implements OrderRepository {
   constructor(private readonly db: Prisma.TransactionClient) {}
 
   async add(input: Order): Promise<void> {
-    await this.db.order.create({
-      include: {
-        items: true,
-      },
-      data: {
-        id: input.id,
-        status: input.status,
-        version: input.version,
-        channel: input.channel,
-        currency: input.currency,
-        externalId: input.externalId,
-        tenantId: input.tenantId,
-        totalCents: input.totalCents,
-        items: {
-          create: input.items.map((orderItem) => {
-            return {
-              quantity: orderItem.quantity,
-              sku: orderItem.sku,
-              unitPriceCents: orderItem.unitPriceCents,
-            };
-          }),
-        },
-      },
-    });
+    const orderData: Prisma.OrderCreateManyInput = {
+      id: input.id,
+      tenantId: input.tenantId,
+      channel: input.channel,
+      externalId: input.externalId,
+      status: input.status,
+      totalCents: input.totalCents,
+      currency: input.currency,
+      version: input.version,
+      createdAt: input.createdAt,
+    };
+    const itemsData: Prisma.OrderItemCreateManyInput[] = input.items.map((item) => ({
+      orderId: input.id,
+      sku: item.sku,
+      quantity: item.quantity,
+      unitPriceCents: item.unitPriceCents,
+    }));
+
+    if (isPrismaClient(this.db)) {
+      await this.db.$transaction([
+        this.db.order.createMany({ data: [orderData] }),
+        this.db.orderItem.createMany({ data: itemsData }),
+      ]);
+      return;
+    }
+
+    await this.db.order.createMany({ data: [orderData] });
+    await this.db.orderItem.createMany({ data: itemsData });
   }
 
   async findById(tenantId: string, id: string): Promise<OrderDto | null> {
