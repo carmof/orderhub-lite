@@ -26,6 +26,9 @@ export class PrismaOrderRepository implements OrderRepository {
         items: true,
       },
       data: {
+        id: input.id,
+        status: input.status,
+        version: input.version,
         channel: input.channel,
         currency: input.currency,
         externalId: input.externalId,
